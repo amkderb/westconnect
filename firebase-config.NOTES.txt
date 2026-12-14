@@ -1,0 +1,14 @@
+/*
+ * Fill these values in and WestConnect goes live for the whole class.
+ * Leave them empty and the app still runs, saving posts on this phone only.
+ *
+ * Where to get them:
+ *   1. console.firebase.google.com, create a project (free Spark plan is enough for one class)
+ *   2. Add app, choose Web, give it a nickname
+ *   3. It shows you a config object, copy the values into the object below
+ *   4. Build, then Authentication, then Sign-in method, then enable Anonymous
+ *   5. Build, then Firestore Database, create it, and paste the rules from firestore.rules
+ *
+ * Nothing here is a secret that can be stolen in a harmful way: a Firebase web config is
+ * public by design, and the rules file is what actually protects the data.
+ */

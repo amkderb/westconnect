@@ -1,0 +1,48 @@
+rules_version = '2';
+
+// Firestore rules for WestConnect.
+// Paste this into Firestore Database, Rules, then Publish.
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function isAuthorOfExisting() {
+      return signedIn() && resource.data.uid == request.auth.uid;
+    }
+
+    match /posts/{postId} {
+      allow read: if signedIn();
+
+      allow create: if signedIn()
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.keys().hasOnly(
+             ['board', 'text', 'author', 'uid', 'pinned', 'reactions', 'createdAt', 'className']
+           )
+        && request.resource.data.text is string
+        && request.resource.data.text.size() > 0
+        && request.resource.data.text.size() <= 500
+        && request.resource.data.author is string
+        && request.resource.data.author.size() <= 24
+        && request.resource.data.board is string
+        && request.resource.data.pinned == false;
+
+      allow update: if isAuthorOfExisting()
+        && request.resource.data.uid == resource.data.uid
+        && request.resource.data.board == resource.data.board
+        && request.resource.data.text == resource.data.text
+        && request.resource.data.author == resource.data.author
+        && request.resource.data.pinned is bool
+        && request.resource.data.reactions.keys().size() <= 200;
+
+      allow delete: if isAuthorOfExisting();
+    }
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
