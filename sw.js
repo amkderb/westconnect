@@ -1,7 +1,10 @@
-/* WestConnect service worker: keeps the page on the phone so it opens offline. */
+/* WestConnect service worker: keeps the page on the phone so it opens offline.
+ * The app file is cached on first load rather than listed here, so renaming it
+ * never breaks the install.
+ */
 
-var CACHE = "westconnect-v1";
-var SHELL = ["./", "index.html", "westconnect-v4.html", "manifest.json", "icon.svg"];
+var CACHE = "westconnect-v2";
+var SHELL = ["./", "index.html", "manifest.json", "icon.svg"];
 
 self.addEventListener("install", function (event) {
   event.waitUntil(
