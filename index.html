@@ -3,11 +3,46 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<meta http-equiv="refresh" content="0; url=westconnect-v4 (6).html" />
 <title>WestConnect</title>
+<style>
+  body { background:#080a10; color:#eef1f7; font-family:system-ui,sans-serif; padding:40px 20px; text-align:center }
+  a { color:#6f8cff }
+  p { font-size:14px; line-height:1.6 }
+</style>
 </head>
-<body style="background:#080a10;color:#eef1f7;font-family:system-ui;padding:40px;text-align:center">
-  <p>Opening WestConnect…</p>
-  <p><a style="color:#6f8cff" href="westconnect-v4 (6).html">Tap here if it does not open</a></p>
+<body>
+  <p id="msg">Opening WestConnect…</p>
+  <p><a id="link" href="#" style="display:none">Tap here if it does not open</a></p>
+
+<script>
+/* Finds the app file in this repo whatever it is called, so uploading a new
+   copy never breaks the site. */
+(function () {
+  var msg = document.getElementById("msg");
+  var link = document.getElementById("link");
+
+  function go(name) {
+    link.href = name;
+    link.style.display = "inline";
+    msg.textContent = "Opening WestConnect…";
+    location.replace(name);
+  }
+
+  function fromListing(list) {
+    var app = list.filter(function (f) {
+      return f.type === "file" && /\.html?$/i.test(f.name) && !/^index/i.test(f.name);
+    })[0];
+    if (app) { go(app.name); return; }
+    msg.textContent = "No app file in the repository yet.";
+  }
+
+  fetch("https://api.github.com/repos/amkderb/westconnect/contents/?" + Date.now())
+    .then(function (r) { return r.json(); })
+    .then(fromListing)
+    .catch(function () {
+      msg.textContent = "Could not reach GitHub. Open the app file directly from the repository.";
+    });
+})();
+</script>
 </body>
 </html>
