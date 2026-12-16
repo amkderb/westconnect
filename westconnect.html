@@ -820,6 +820,13 @@ window.WESTCONNECT_SUPABASE = {
           name: name, class: classSel.value,
           pass_hash: passHash, key_hash: keyHash
         }).eq("id", mine.data[0].id);
+        if (!res.error) {
+          var fresh = await state.db.rpc("my_new_code");
+          if (!fresh.error && fresh.data && fresh.data !== "no_member" && fresh.data !== "not_signed_in") {
+            showRecoveryCode(name, fresh.data, classSel.value);
+            return;
+          }
+        }
       } else {
         var made = await state.db.rpc("create_member", {
           p_name: name, p_class: classSel.value,
@@ -2723,6 +2730,19 @@ window.WESTCONNECT_SUPABASE = {
     });
     card2.appendChild(f3);
     card2.appendChild(saveKey);
+
+    var freshCodeBtn = h("button", "btn", "Get a new recovery code");
+    freshCodeBtn.style.cssText = "width:100%;margin-top:10px";
+    freshCodeBtn.addEventListener("click", async function () {
+      var r = await state.db.rpc("my_new_code");
+      if (r.error || !r.data || r.data === "no_member" || r.data === "not_signed_in") {
+        toast("Could not make a code: run supabase-v17.sql");
+        return;
+      }
+      closeDrawer();
+      showRecoveryCode(state.member.name, r.data, state.member.class);
+    });
+    card2.appendChild(freshCodeBtn);
 
     var card3 = h("div", "card");
     card3.appendChild(h("div", "label", "This phone"));
