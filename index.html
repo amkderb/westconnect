@@ -15,8 +15,7 @@
   <p><a id="link" href="#" style="display:none">Tap here if it does not open</a></p>
 
 <script>
-/* Finds the app file in this repo whatever it is called, so uploading a new
-   copy never breaks the site. */
+/* Looks for westconnect.html, and falls back to any app file in the repo. */
 (function () {
   var msg = document.getElementById("msg");
   var link = document.getElementById("link");
@@ -30,15 +29,21 @@
 
   function fromListing(list) {
     var app = list.filter(function (f) {
+      return f.type === "file" && /westconnect.*\.html?$/i.test(f.name);
+    })[0] || list.filter(function (f) {
       return f.type === "file" && /\.html?$/i.test(f.name) && !/^index/i.test(f.name);
     })[0];
     if (app) { go(app.name); return; }
     msg.textContent = "No app file in the repository yet.";
   }
 
-  fetch("https://api.github.com/repos/amkderb/westconnect/contents/?" + Date.now())
-    .then(function (r) { return r.json(); })
-    .then(fromListing)
+  fetch("westconnect.html", { method: "HEAD" })
+    .then(function (r) {
+      if (r.ok) { go("westconnect.html"); return; }
+      return fetch("https://api.github.com/repos/amkderb/westconnect/contents/?" + Date.now())
+        .then(function (x) { return x.json(); })
+        .then(fromListing);
+    })
     .catch(function () {
       msg.textContent = "Could not reach GitHub. Open the app file directly from the repository.";
     });
