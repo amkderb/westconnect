@@ -75,6 +75,17 @@
   .empty b{display:block;color:var(--text);font-size:15px;margin-bottom:6px}
   .field{margin-bottom:12px}
   .field label{display:block;font-size:11.5px;color:var(--dim);margin-bottom:5px}
+  .pw-meter{margin-top:6px}
+  .pw-bar{height:6px;border-radius:99px;background:rgba(255,255,255,.12);overflow:hidden}
+  .pw-fill{height:100%;width:0;border-radius:99px;transition:width .2s,background .2s;background:var(--bad)}
+  .pw-fill[data-level="fair"]{background:var(--warn)}
+  .pw-fill[data-level="strong"]{background:var(--good)}
+  .pw-label{font-size:11.5px;margin-top:4px;color:var(--dim)}
+  .pw-label[data-level="weak"]{color:var(--bad)}
+  .pw-label[data-level="fair"]{color:var(--warn)}
+  .pw-label[data-level="strong"]{color:var(--good)}
+  .pw-hint{font-size:11.5px;margin-top:2px;color:var(--dim);line-height:1.4}
+  .pw-hint[data-ok="1"]{color:var(--good)}
   input,select,textarea{width:100%;padding:12px 13px;border-radius:12px;border:1px solid var(--line);
     background:rgba(255,255,255,.05);color:var(--text);font-size:15px;font-family:inherit;outline:0}
   .btn{appearance:none;border:1px solid var(--line);background:rgba(255,255,255,.06);color:var(--text);
@@ -333,6 +344,73 @@ window.WESTCONNECT_SUPABASE = {
     }).join("");
   }
 
+  /* ---------- password rules and strength meter ---------- */
+
+  function pwChecks(pw) {
+    return {
+      length: pw.length >= 8,
+      letter: /[A-Za-z]/.test(pw),
+      number: /\d/.test(pw),
+      symbol: /[^A-Za-z0-9\s]/.test(pw)
+    };
+  }
+
+  function pwMissing(pw) {
+    var c = pwChecks(pw);
+    var list = [];
+    if (!c.length) list.push("at least 8 characters");
+    if (!c.letter) list.push("a letter");
+    if (!c.number) list.push("a number");
+    if (!c.symbol) list.push("a special symbol");
+    return list;
+  }
+
+  function passwordProblem(pw) {
+    var missing = pwMissing(pw);
+    return missing.length ? "Password needs " + missing.join(", ") : "";
+  }
+
+  function pwStrength(pw) {
+    if (!pw) return { label: "", level: 0 };
+    var c = pwChecks(pw);
+    var met = (c.length ? 1 : 0) + (c.letter ? 1 : 0) + (c.number ? 1 : 0) + (c.symbol ? 1 : 0);
+    if (met === 4 && pw.length >= 12) return { label: "strong", level: 3 };
+    if (met >= 3 && pw.length >= 8) return { label: "fair", level: 2 };
+    return { label: "weak", level: 1 };
+  }
+
+  function attachPasswordMeter(input, host) {
+    host.className = "pw-meter";
+    var bar = h("div", "pw-bar");
+    var fill = h("div", "pw-fill");
+    bar.appendChild(fill);
+    var label = h("div", "pw-label");
+    var hint = h("div", "pw-hint");
+    host.appendChild(bar);
+    host.appendChild(label);
+    host.appendChild(hint);
+    function update() {
+      var pw = input.value || "";
+      var st = pwStrength(pw);
+      fill.style.width = st.level === 3 ? "100%" : st.level === 2 ? "66%" : st.level === 1 ? "33%" : "0%";
+      fill.setAttribute("data-level", st.label || "empty");
+      label.textContent = st.label ? "Password strength: " + st.label : "Password strength: type a password";
+      label.setAttribute("data-level", st.label || "empty");
+      var missing = pwMissing(pw);
+      if (!pw) {
+        hint.textContent = "Use 8 or more characters with a letter, a number and a special symbol.";
+      } else if (missing.length) {
+        hint.textContent = "Missing: " + missing.join(", ");
+      } else {
+        hint.textContent = "All rules met.";
+      }
+      hint.setAttribute("data-ok", missing.length ? "0" : "1");
+    }
+    input.addEventListener("input", update);
+    update();
+    return update;
+  }
+
   function note(msg) {
     state.log.unshift(new Date().toLocaleTimeString() + "  " + msg);
     if (state.log.length > 40) state.log.pop();
@@ -568,8 +646,12 @@ window.WESTCONNECT_SUPABASE = {
     secretField.appendChild(h("label", null, mode === "code" ? "Passcode" : "Password"));
     var secretInput = h("input");
     secretInput.type = mode === "code" ? "tel" : "password";
+    if (mode === "code") {
+      secretInput.setAttribute("inputmode", "numeric");
+      secretInput.setAttribute("pattern", "[0-9]*");
+    }
     secretInput.maxLength = mode === "code" ? 6 : 64;
-    secretInput.placeholder = mode === "code" ? "4 digits" : "your password";
+    secretInput.placeholder = mode === "code" ? "4 to 6 digits" : "your password";
     secretField.appendChild(secretInput);
 
     var go = h("button", "btn primary", "Sign in");
@@ -577,6 +659,8 @@ window.WESTCONNECT_SUPABASE = {
     var submit = async function () {
       var name = nameInput.value.trim();
       if (!name || !secretInput.value) { toast("Name and " + (mode === "code" ? "passcode" : "password")); return; }
+      if (mode === "code" && !/^\d{4,6}$/.test(secretInput.value)) { toast("Passcode, 4 to 6 digits"); return; }
+      secretInput.value = secretInput.value.trim();
       go.disabled = true;
 
       var hash = await sha(secretInput.value);
@@ -714,13 +798,21 @@ window.WESTCONNECT_SUPABASE = {
     f3.appendChild(h("label", null, "New password"));
     var passInput = h("input");
     passInput.type = "password";
+    passInput.maxLength = 64;
+    passInput.placeholder = "8+ characters, a number and a symbol";
     f3.appendChild(passInput);
+    var passMeterHost = h("div");
+    f3.appendChild(passMeterHost);
+    attachPasswordMeter(passInput, passMeterHost);
 
     var f4 = h("div", "field");
-    f4.appendChild(h("label", null, "New passcode, 4 digits"));
+    f4.appendChild(h("label", null, "New passcode, 4 to 6 digits"));
     var keyInput = h("input");
     keyInput.type = "tel";
+    keyInput.setAttribute("inputmode", "numeric");
+    keyInput.setAttribute("pattern", "[0-9]*");
     keyInput.maxLength = 6;
+    keyInput.placeholder = "4 to 6 digits";
     f4.appendChild(keyInput);
 
     var go = h("button", "btn primary", "Get me back in");
@@ -728,8 +820,9 @@ window.WESTCONNECT_SUPABASE = {
     go.addEventListener("click", async function () {
       var name = nameInput.value.trim();
       if (!name || !codeInput.value.trim()) { toast("Name and code"); return; }
-      if (!passInput.value || passInput.value.length < 4) { toast("Password, at least 4 characters"); return; }
-      if (!/^\d{4,6}$/.test(keyInput.value)) { toast("Passcode, 4 digits"); return; }
+      var pwProblem = passwordProblem(passInput.value);
+      if (pwProblem) { toast(pwProblem); return; }
+      if (!/^\d{4,6}$/.test(keyInput.value)) { toast("Passcode, 4 to 6 digits"); return; }
 
       go.disabled = true;
       var res = await state.db.rpc("recover_member", {
@@ -789,15 +882,21 @@ window.WESTCONNECT_SUPABASE = {
     passField.appendChild(h("label", null, "Password"));
     var passInput = h("input");
     passInput.type = "password";
-    passInput.placeholder = "at least 4 characters";
+    passInput.maxLength = 64;
+    passInput.placeholder = "8+ characters, a number and a symbol";
     passField.appendChild(passInput);
+    var passMeterHost = h("div");
+    passField.appendChild(passMeterHost);
+    attachPasswordMeter(passInput, passMeterHost);
 
     var keyField = h("div", "field");
     keyField.appendChild(h("label", null, "Passcode"));
     var keyInput = h("input");
     keyInput.type = "tel";
+    keyInput.setAttribute("inputmode", "numeric");
+    keyInput.setAttribute("pattern", "[0-9]*");
     keyInput.maxLength = 6;
-    keyInput.placeholder = "4 digits, for quick sign in";
+    keyInput.placeholder = "4 to 6 digits, for quick sign in";
     keyField.appendChild(keyInput);
 
     var btn = h("button", "btn primary", "Create account");
@@ -805,7 +904,8 @@ window.WESTCONNECT_SUPABASE = {
     btn.addEventListener("click", async function () {
       var name = nameInput.value.trim();
       if (!name) { toast("A name is needed"); return; }
-      if (!passInput.value || passInput.value.length < 4) { toast("Password, at least 4 characters"); return; }
+      var pwProblem = passwordProblem(passInput.value);
+      if (pwProblem) { toast(pwProblem); return; }
       if (!/^\d{4,6}$/.test(keyInput.value)) { toast("Passcode, 4 to 6 digits"); return; }
 
       btn.disabled = true;
@@ -2686,18 +2786,25 @@ window.WESTCONNECT_SUPABASE = {
     f1.appendChild(h("label", null, "New password"));
     var p1 = h("input");
     p1.type = "password";
+    p1.maxLength = 64;
+    p1.placeholder = "8+ characters, a number and a symbol";
     f1.appendChild(p1);
+    var pwMeterHost = h("div");
+    f1.appendChild(pwMeterHost);
+    attachPasswordMeter(p1, pwMeterHost);
 
     var f2 = h("div", "field");
     f2.appendChild(h("label", null, "Repeat it"));
     var p2 = h("input");
     p2.type = "password";
+    p2.maxLength = 64;
     f2.appendChild(p2);
 
     var savePw = h("button", "btn", "Change password");
     savePw.style.width = "100%";
     savePw.addEventListener("click", async function () {
-      if (p1.value.length < 4) { toast("At least 4 characters"); return; }
+      var pwProblem = passwordProblem(p1.value);
+      if (pwProblem) { toast(pwProblem); return; }
       if (p1.value !== p2.value) { toast("They do not match"); return; }
       var r = await state.db.from("members")
         .update({ pass_hash: await sha(p1.value) }).eq("uid", state.member.uid);
@@ -2713,10 +2820,13 @@ window.WESTCONNECT_SUPABASE = {
     var card2 = h("div", "card");
     card2.appendChild(h("div", "label", "Passcode"));
     var f3 = h("div", "field");
-    f3.appendChild(h("label", null, "4 to 6 digits"));
+    f3.appendChild(h("label", null, "New passcode, 4 to 6 digits"));
     var k1 = h("input");
     k1.type = "tel";
+    k1.setAttribute("inputmode", "numeric");
+    k1.setAttribute("pattern", "[0-9]*");
     k1.maxLength = 6;
+    k1.placeholder = "4 to 6 digits";
     f3.appendChild(k1);
     var saveKey = h("button", "btn", "Change passcode");
     saveKey.style.width = "100%";
@@ -3129,15 +3239,22 @@ window.WESTCONNECT_SUPABASE = {
     f1.appendChild(h("label", null, "New password"));
     var p1 = h("input");
     p1.type = "password";
+    p1.maxLength = 64;
+    p1.placeholder = "8+ characters, a number and a symbol";
     f1.appendChild(p1);
+    var legacyMeterHost = h("div");
+    f1.appendChild(legacyMeterHost);
+    attachPasswordMeter(p1, legacyMeterHost);
     var f2 = h("div", "field");
     f2.appendChild(h("label", null, "Repeat it"));
     var p2 = h("input");
     p2.type = "password";
+    p2.maxLength = 64;
     f2.appendChild(p2);
     var savePw = h("button", "btn", "Change password");
     savePw.addEventListener("click", async function () {
-      if (p1.value.length < 4) { toast("At least 4 characters"); return; }
+      var pwProblem = passwordProblem(p1.value);
+      if (pwProblem) { toast(pwProblem); return; }
       if (p1.value !== p2.value) { toast("They do not match"); return; }
       var res = await state.db.from("members")
         .update({ pass_hash: await sha(p1.value) }).eq("uid", state.member.uid);
@@ -3157,11 +3274,14 @@ window.WESTCONNECT_SUPABASE = {
     f3.appendChild(h("label", null, "New passcode, 4 to 6 digits"));
     var k1 = h("input");
     k1.type = "tel";
+    k1.setAttribute("inputmode", "numeric");
+    k1.setAttribute("pattern", "[0-9]*");
     k1.maxLength = 6;
+    k1.placeholder = "4 to 6 digits";
     f3.appendChild(k1);
     var saveKey = h("button", "btn", "Change passcode");
     saveKey.addEventListener("click", async function () {
-      if (!/^\d{4,6}$/.test(k1.value)) { toast("4 to 6 digits"); return; }
+      if (!/^\d{4,6}$/.test(k1.value)) { toast("Passcode, 4 to 6 digits"); return; }
       var res = await state.db.from("members")
         .update({ key_hash: await sha(k1.value) }).eq("uid", state.member.uid);
       if (res.error) { note("passcode change failed: " + res.error.message); toast("Could not change it"); return; }

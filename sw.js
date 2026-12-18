@@ -5,7 +5,7 @@
  * straight away; the cached copy is only the fallback.
  */
 
-var CACHE = "westconnect-v4";
+var CACHE = "westconnect-v5";
 var SHELL = [
   "./",
   "westconnect.html",
