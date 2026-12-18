@@ -1,0 +1,38 @@
+name: Build website file
+on:
+  push:
+    paths:
+      - webpatch/ready.txt
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  assemble:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Assemble westconnect.html
+        run: |
+          cat webpatch/part0.txt webpatch/part1.txt webpatch/part2.txt webpatch/part3.txt | gunzip > /tmp/wc.patch
+          git apply /tmp/wc.patch || patch -p1 --batch < /tmp/wc.patch
+      - name: Verify
+        run: |
+          python3 - <<'PY'
+          s = open('westconnect.html', encoding='utf-8').read()
+          assert 'https://wwomsattpwhyddvweutj.supabase.co' in s
+          assert 'import("https://esm.sh/@supabase/supabase-js@2")' in s
+          assert 'pasted-link' not in s
+          assert 'function renderChats' in s
+          assert 'function renderCalendar' in s
+          print('ok', len(s))
+          PY
+      - name: Commit on build branch
+        run: |
+          git config user.name "pally-build"
+          git config user.email "pally-build@users.noreply.github.com"
+          git checkout -B website-build
+          git add westconnect.html
+          git commit -m "Port native app features to website: chats, calendar, saved/search, unread markers, due reminders"
+          git push -f origin website-build
