@@ -233,6 +233,46 @@
   .welcome b{display:block;margin-bottom:6px;font-size:14px}
 
   footer{color:#4d5567;font-size:11px;text-align:center;padding:22px 0 6px}
+
+  /* chats */
+  .chatrow{display:flex;align-items:center;gap:10px;padding:10px;border:1px solid var(--line);background:var(--card);border-radius:16px;margin-bottom:8px;cursor:pointer}
+  .chatrow .cav{width:42px;height:42px;border-radius:50%;display:grid;place-items:center;font-weight:700;font-size:15px;color:#08101f;flex:0 0 auto}
+  .chatrow .cmain{flex:1;min-width:0}
+  .chatrow .ctop{display:flex;align-items:center;justify-content:space-between;gap:8px}
+  .chatrow .cname{font-size:14px;font-weight:700;color:var(--text);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .chatrow .ctime{font-size:10.5px;color:var(--dim);flex:0 0 auto}
+  .chatrow .cprev{font-size:12.5px;color:var(--dim);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-top:2px;flex:1}
+  .chatrow .cbadge{background:var(--accent);color:#08101f;border-radius:999px;padding:1px 6px;font-size:10px;font-weight:700;flex:0 0 auto}
+  .thread-head{display:flex;align-items:center;gap:8px;margin:10px 0}
+  .thread-head .cav{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;font-weight:700;font-size:13px;color:#08101f;flex:0 0 auto}
+  .msg{display:flex;flex-direction:column;margin:4px 0;max-width:100%}
+  .msg.mine{align-items:flex-end}
+  .msg.other{align-items:flex-start}
+  .bubble{max-width:82%;border-radius:16px;padding:8px 11px;font-size:13.5px;line-height:1.45;white-space:pre-wrap;word-break:break-word;border:1px solid var(--line);background:var(--card);color:var(--text)}
+  .msg.mine .bubble{background:var(--accent);color:#08101f;border-color:var(--accent)}
+  .msg .meta{font-size:9.5px;color:var(--dim);margin-top:3px;display:flex;gap:5px;align-items:center}
+  .msg.mine .meta{justify-content:flex-end}
+  .msg.mine .bubble .meta{color:rgba(8,16,31,.7)}
+  .daysep{text-align:center;margin:10px 0;font-size:10.5px;color:var(--dim)}
+  .daysep span{background:var(--card);border:1px solid var(--line);border-radius:999px;padding:2px 10px}
+  .quote{font-size:10.5px;color:var(--dim);border-left:2px solid var(--accent);padding:3px 7px;margin-bottom:4px;background:rgba(255,255,255,.04);border-radius:6px;max-width:82%}
+  .subchip{display:inline-block;font-size:9.5px;color:var(--dim);border:1px solid var(--line);border-radius:999px;padding:1px 7px;margin-bottom:3px}
+  .reactrow{display:flex;gap:4px;flex-wrap:wrap;margin-top:3px}
+  .reactchip{border:1px solid var(--line);background:transparent;color:var(--dim);border-radius:999px;padding:1px 6px;font-size:11px;cursor:pointer;font-family:inherit}
+  .reactchip[data-on="1"]{background:rgba(111,140,255,.2);border-color:rgba(111,140,255,.55);color:#dfe6ff}
+  .pinbanner{background:rgba(255,176,46,.08);border:1px solid rgba(255,176,46,.4);border-radius:10px;padding:6px 10px;font-size:11.5px;color:var(--warn);margin:6px 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .threadscroll{margin-bottom:80px}
+  .tab .tdot{display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--accent);margin-left:5px;vertical-align:middle}
+  .tab .tcount{font-size:10px;margin-left:4px;background:var(--accent);color:#08101f;border-radius:999px;padding:0 5px;font-weight:700}
+  /* calendar */
+  .calgrid{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
+  .calday{appearance:none;border:1px solid transparent;background:rgba(255,255,255,.05);color:var(--text);border-radius:10px;padding:6px 0;font-size:12.5px;font-family:inherit;cursor:pointer;min-height:42px;text-align:center}
+  .calday[data-sel="1"]{border-color:rgba(111,140,255,.8);background:rgba(111,140,255,.22)}
+  .calday .dots{display:flex;gap:2px;justify-content:center;margin-top:2px}
+  .calday .dot{width:5px;height:5px;border-radius:50%;background:var(--accent);display:inline-block}
+  .dueitem{border:1px solid var(--line);background:var(--card);border-radius:12px;padding:9px 11px;margin:6px 0;font-size:13px;line-height:1.4}
+  body[data-theme="light"] .calday{background:rgba(10,14,25,.05);color:#0d1220}
+  body[data-theme="light"] .msg.mine .bubble .meta{color:rgba(8,16,31,.72)}
 </style>
 </head>
 <body>
@@ -292,7 +332,26 @@ window.WESTCONNECT_SUPABASE = {
     log: [],
     lastName: "",
     roles: [],
-    editRole: null
+    editRole: null,
+    query: "",
+    savedFilter: false,
+    savedPosts: [],
+    unreadByBoard: {},
+    seenLoaded: false,
+    chatConvs: [],
+    chatConv: null,
+    chatMsgs: [],
+    chatReactions: [],
+    chatReply: null,
+    chatEditing: null,
+    chatSubjectId: null,
+    chatKey: null,
+    chatTimer: null,
+    chatUnread: 0,
+    calMonth: null,
+    calDay: null,
+    calendarPosts: [],
+    lastDueCheck: 0
   };
 
   var PERMS = [
@@ -485,23 +544,74 @@ window.WESTCONNECT_SUPABASE = {
     } catch (e) { return null; }
   }
 
-  function seenKey() {
-    return "wc.seen." + (state.member ? state.member.class : "none");
+  function seenKey(board) {
+    return "wc.seen." + (state.member ? state.member.class : "none") + "." + (board || state.board);
+  }
+
+  function boardSeenTs(board) {
+    try {
+      var own = localStorage.getItem(seenKey(board));
+      if (own) return Number(own) || 0;
+      var legacy = localStorage.getItem("wc.seen." + (state.member ? state.member.class : "none"));
+      return legacy ? Number(legacy) || 0 : 0;
+    } catch (e) { return 0; }
+  }
+
+  function markSeen() {
+    if (!state.member) return;
+    var ts = Date.now();
+    (state.posts || []).forEach(function (p) { if (p.createdAt > ts) ts = p.createdAt; });
+    try { localStorage.setItem(seenKey(state.board), String(ts)); } catch (e) {}
+    if (!state.unreadByBoard) state.unreadByBoard = {};
+    state.unreadByBoard[state.board] = 0;
   }
 
   function unreadCount() {
     if (!state.member) return 0;
     if (prefs().notifUnread === false) return 0;
-    var seen = 0;
-    try { seen = Number(localStorage.getItem(seenKey()) || 0); } catch (e) {}
-    return state.posts.filter(function (p) {
+    var total = state.chatUnread || 0;
+    if (state.seenLoaded) {
+      Object.keys(state.unreadByBoard || {}).forEach(function (b) { total += state.unreadByBoard[b] || 0; });
+      return total;
+    }
+    var seen = boardSeenTs(state.board);
+    return total + state.posts.filter(function (p) {
       return p.createdAt > seen && p.uid !== state.member.uid;
     }).length;
   }
 
-  function markSeen() {
+  async function refreshUnread() {
     if (!state.member) return;
-    try { localStorage.setItem(seenKey(), String(Date.now())); } catch (e) {}
+    var res = await state.db.from("posts").select("id,board,created_at,uid")
+      .eq("class", state.member.class).order("created_at", { ascending: false }).limit(120);
+    if (res.error) return;
+    var counts = {};
+    (res.data || []).forEach(function (r) {
+      if (r.uid === state.member.uid) return;
+      var ms = new Date(r.created_at).getTime();
+      if (!(ms > boardSeenTs(r.board))) return;
+      counts[r.board] = (counts[r.board] || 0) + 1;
+    });
+    state.unreadByBoard = counts;
+    state.seenLoaded = true;
+    whoami();
+    renderBoards();
+  }
+
+  function markAllRead() {
+    if (!state.member) return;
+    var now = String(Date.now());
+    BOARDS.forEach(function (b) {
+      try { localStorage.setItem(seenKey(b.id), now); } catch (e) {}
+    });
+    state.unreadByBoard = {};
+    (state.chatConvs || []).forEach(function (c) { setChatSeen(c.key, Date.now()); c.unread = 0; });
+    state.chatUnread = 0;
+    whoami();
+    renderBoards();
+    if (state.view === "board") renderPosts();
+    else if (state.view === "chats") renderChats();
+    toast("All marked read");
   }
 
   function initials(name) {
@@ -612,6 +722,7 @@ window.WESTCONNECT_SUPABASE = {
         whoami();
         if (state.member.banned) { renderBanned(); return; }
         renderApp();
+        afterEnter();
         return;
       }
       try { localStorage.removeItem("wc.signedIn"); } catch (e) {}
@@ -735,6 +846,7 @@ window.WESTCONNECT_SUPABASE = {
     if (state.member.banned) { renderBanned(); return; }
     renderApp();
     flushQueue();
+    afterEnter();
   }
 
   /* ---------- sign up ---------- */
@@ -993,53 +1105,1372 @@ window.WESTCONNECT_SUPABASE = {
   }
 
   function signOut() {
+    stopChatPoll();
     try { localStorage.removeItem("wc.lastName"); } catch (e) {}
     try { localStorage.removeItem("wc.signedIn"); } catch (e) {}
     state.member = null;
     state.posts = [];
+    state.chatConvs = [];
+    state.chatUnread = 0;
+    state.chatConv = null;
+    state.unreadByBoard = {};
+    state.seenLoaded = false;
+    state.savedPosts = [];
+    state.savedFilter = false;
     renderSignIn();
+  }
+
+
+  /* ---------- saved posts ---------- */
+
+  function savedIds() {
+    try {
+      var raw = localStorage.getItem("wc.saved");
+      var arr = raw ? JSON.parse(raw) : [];
+      return Array.isArray(arr) ? arr.map(String) : [];
+    } catch (e) { return []; }
+  }
+
+  function saveSavedIds(arr) {
+    try { localStorage.setItem("wc.saved", JSON.stringify(arr)); } catch (e) {}
+  }
+
+  function isSaved(id) { return savedIds().indexOf(String(id)) >= 0; }
+
+  function toggleSaved(id) {
+    var ids = savedIds();
+    var key = String(id);
+    var at = ids.indexOf(key);
+    if (at >= 0) { ids.splice(at, 1); toast("Removed from saved"); }
+    else { ids.push(key); toast("Saved"); }
+    saveSavedIds(ids);
+  }
+
+  function mapPostRow(p) {
+    return {
+      id: p.id, text: p.body, author: p.author, uid: p.uid, board: p.board, cls: p.class,
+      pinned: !!p.pinned, createdAt: new Date(p.created_at).getTime(),
+      due: p.due_date || null, dueTime: p.due_time || null, tag: p.tag || null,
+      fileUrl: p.file_url || null, fileName: p.file_name || null,
+      done: p.post_done || [],
+      poll: p.poll_options || null,
+      votes: p.post_votes || [],
+      edited: p.edited_at || null,
+      reactions: (p.reactions || []).map(function (r) { return { emoji: r.emoji, uid: r.uid }; })
+    };
+  }
+
+  async function loadSavedPosts() {
+    var ids = savedIds();
+    if (!ids.length || !state.member) { state.savedPosts = []; return; }
+    var res = await state.db.from("posts")
+      .select("id,board,body,author,uid,pinned,created_at,class,due_date,due_time,tag,file_url,file_name,poll_options,edited_at,reactions(uid,emoji),post_done(name,uid),post_votes(uid,choice)")
+      .in("id", ids).limit(120);
+    if (res.error) {
+      res = await state.db.from("posts")
+        .select("id,board,body,author,uid,pinned,created_at,class,reactions(uid,emoji)")
+        .in("id", ids).limit(120);
+    }
+    if (res.error) { state.savedPosts = []; return; }
+    state.savedPosts = (res.data || []).map(mapPostRow);
+  }
+
+  /* ---------- due reminders ---------- */
+
+  function dueReminderOn() {
+    var p = prefs();
+    if (p.dueRemind === false) return false;
+    if (p.dueRemind === true) return true;
+    return (typeof Notification !== "undefined" && Notification.permission === "granted");
+  }
+
+  function isoLocalDate(d) {
+    return d.getFullYear() + "-" + pad2(d.getMonth() + 1) + "-" + pad2(d.getDate());
+  }
+
+  function checkDueReminders(list) {
+    if (!list || !list.length || !dueReminderOn()) return;
+    var notified = [];
+    try { notified = JSON.parse(localStorage.getItem("wc.notified") || "[]").map(String); } catch (e) {}
+    var now = Date.now();
+    var changed = false;
+    list.forEach(function (p) {
+      if (!p.due) return;
+      var time = (p.dueTime || "23:59").slice(0, 5);
+      var ms = new Date(p.due + "T" + time + ":00").getTime();
+      if (!ms || ms <= now || ms - now > 3600000) return;
+      var key = String(p.id);
+      if (notified.indexOf(key) >= 0) return;
+      notified.push(key);
+      changed = true;
+      var mins = Math.max(1, Math.round((ms - now) / 60000));
+      var msg = "Due in " + mins + " min: " + String(p.text || "").slice(0, 60);
+      if (typeof Notification !== "undefined" && Notification.permission === "granted") {
+        try { new Notification("WestConnect", { body: msg, icon: "icon.svg" }); } catch (e) {}
+      }
+      toast(msg);
+    });
+    if (changed) {
+      try { localStorage.setItem("wc.notified", JSON.stringify(notified.slice(-200))); } catch (e) {}
+    }
+  }
+
+  async function checkDueSoonQuery() {
+    if (!state.member || !dueReminderOn()) return;
+    var today = new Date();
+    var tomorrow = new Date(today.getTime() + 86400000);
+    try {
+      var res = await state.db.from("posts")
+        .select("id,body,author,due_date,due_time,tag,board,class")
+        .eq("class", state.member.class)
+        .gte("due_date", isoLocalDate(today))
+        .lte("due_date", isoLocalDate(tomorrow));
+      if (res.error) return;
+      checkDueReminders((res.data || []).map(function (p) {
+        return { id: p.id, text: p.body, author: p.author, due: p.due_date, dueTime: p.due_time, tag: p.tag, board: p.board };
+      }));
+    } catch (e) {}
+  }
+
+  function afterEnter() {
+    refreshUnread();
+    refreshChatBadge();
+    checkDueSoonQuery();
+  }
+
+  /* ---------- calendar ---------- */
+
+  function calMonthStart() {
+    if (!state.calMonth) {
+      var n = new Date();
+      state.calMonth = { y: n.getFullYear(), m: n.getMonth() };
+    }
+    return state.calMonth;
+  }
+
+  async function loadCalendar() {
+    var listHost = el("callist");
+    if (!state.member) return;
+    var res = await state.db.from("posts")
+      .select("id,body,author,due_date,due_time,tag,board,created_at,class")
+      .eq("class", state.member.class)
+      .not("due_date", "is", null)
+      .order("due_date", { ascending: true }).limit(300);
+    if (res.error) {
+      state.calendarPosts = [];
+      if (listHost) listHost.innerHTML = '<div class="tiny">Due dates are not set up yet.</div>';
+      drawCalendar();
+      return;
+    }
+    state.calendarPosts = (res.data || []).map(function (p) {
+      return { id: p.id, text: p.body, author: p.author, due: p.due_date, dueTime: p.due_time, tag: p.tag, board: p.board };
+    });
+    checkDueReminders(state.calendarPosts);
+    drawCalendar();
+  }
+
+  function drawCalendar() {
+    if (state.view !== "calendar") return;
+    var m = calMonthStart();
+    var lbl = el("calMonthLabel");
+    if (lbl) lbl.textContent = new Date(m.y, m.m, 1).toLocaleDateString(undefined, { month: "long", year: "numeric" });
+    var grid = el("calgrid");
+    var listHost = el("callist");
+    if (!grid) return;
+    grid.innerHTML = "";
+    ["S", "M", "T", "W", "T", "F", "S"].forEach(function (d) {
+      var c = h("div", "tiny", d);
+      c.style.textAlign = "center";
+      grid.appendChild(c);
+    });
+    var byDay = {};
+    (state.calendarPosts || []).forEach(function (p) {
+      if (p.due) { byDay[p.due] = byDay[p.due] || []; byDay[p.due].push(p); }
+    });
+    var first = new Date(m.y, m.m, 1).getDay();
+    var days = new Date(m.y, m.m + 1, 0).getDate();
+    for (var i = 0; i < first; i++) grid.appendChild(h("div"));
+    var todayIso = isoLocalDate(new Date());
+    for (var day = 1; day <= days; day++) {
+      (function (day) {
+        var iso = m.y + "-" + pad2(m.m + 1) + "-" + pad2(day);
+        var cell = h("button", "calday");
+        cell.type = "button";
+        if (state.calDay === iso) cell.setAttribute("data-sel", "1");
+        cell.appendChild(document.createTextNode(String(day)));
+        var items = byDay[iso] || [];
+        if (items.length) {
+          var dots = h("div", "dots");
+          items.slice(0, 4).forEach(function () { dots.appendChild(h("span", "dot")); });
+          cell.appendChild(dots);
+        } else if (iso === todayIso) {
+          cell.style.borderColor = "var(--accent)";
+        }
+        cell.addEventListener("click", function () {
+          state.calDay = state.calDay === iso ? null : iso;
+          drawCalendar();
+        });
+        grid.appendChild(cell);
+      })(day);
+    }
+    if (!listHost) return;
+    listHost.innerHTML = "";
+    var prefix = m.y + "-" + pad2(m.m + 1);
+    var monthItems = (state.calendarPosts || []).filter(function (p) {
+      return (p.due || "").indexOf(prefix) === 0 && (!state.calDay || p.due === state.calDay);
+    });
+    listHost.appendChild(h("div", "label", state.calDay ? "Due " + state.calDay : "Due this month"));
+    if (!monthItems.length) {
+      listHost.appendChild(h("div", "tiny", state.calDay ? "Nothing due this day." : "Nothing due this month."));
+      return;
+    }
+    monthItems.forEach(function (p) {
+      var item = h("div", "dueitem");
+      item.appendChild(h("div", null, p.text));
+      var meta = (p.due ? dueLabel({ date: p.due, time: p.dueTime }) : "") +
+        (p.tag ? " · " + p.tag : "") + (p.author ? " · " + p.author : "");
+      item.appendChild(h("div", "tiny", meta));
+      listHost.appendChild(item);
+    });
+  }
+
+  function renderCalendar() {
+    app().innerHTML = "";
+    var head = h("div", "card");
+    head.appendChild(h("h2", null, "Calendar"));
+    head.appendChild(h("p", null, "Everything with a due date in " + state.member.class + "."));
+    var navRow = h("div");
+    navRow.style.cssText = "display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:12px";
+    var prev = h("button", "icon-btn", "\u2039");
+    prev.addEventListener("click", function () {
+      var m = calMonthStart();
+      state.calMonth = { y: m.m === 0 ? m.y - 1 : m.y, m: m.m === 0 ? 11 : m.m - 1 };
+      state.calDay = null;
+      drawCalendar();
+    });
+    var lbl = h("div", null, "");
+    lbl.id = "calMonthLabel";
+    lbl.style.fontWeight = "700";
+    var next = h("button", "icon-btn", "\u203a");
+    next.addEventListener("click", function () {
+      var m = calMonthStart();
+      state.calMonth = { y: m.m === 11 ? m.y + 1 : m.y, m: m.m === 11 ? 0 : m.m + 1 };
+      state.calDay = null;
+      drawCalendar();
+    });
+    navRow.appendChild(prev);
+    navRow.appendChild(lbl);
+    navRow.appendChild(next);
+    head.appendChild(navRow);
+    var todayBtn = h("button", "btn small", "Today");
+    todayBtn.style.marginTop = "10px";
+    todayBtn.addEventListener("click", function () {
+      var n = new Date();
+      state.calMonth = { y: n.getFullYear(), m: n.getMonth() };
+      state.calDay = null;
+      drawCalendar();
+    });
+    head.appendChild(todayBtn);
+    app().appendChild(head);
+    var gridCard = h("div", "card");
+    var grid = h("div", "calgrid");
+    grid.id = "calgrid";
+    gridCard.appendChild(grid);
+    app().appendChild(gridCard);
+    var listCard = h("div", "card");
+    var listHost = h("div");
+    listHost.id = "callist";
+    listHost.appendChild(h("div", "tiny", "Loading…"));
+    listCard.appendChild(listHost);
+    app().appendChild(listCard);
+    drawCalendar();
+    loadCalendar();
+  }
+
+  /* ---------- chats (subject DMs) ---------- */
+
+  var CHAT_EMOJI = ["\uD83D\uDC4D", "\u2764\uFE0F", "\uD83D\uDE02", "\uD83D\uDE2E", "\uD83D\uDE4F"];
+
+  function chatSeenKey(key) { return "wc.chatseen." + key; }
+
+  function chatSeenTs(key) {
+    try { return Number(localStorage.getItem(chatSeenKey(key)) || 0) || 0; } catch (e) { return 0; }
+  }
+
+  function setChatSeen(key, ms) {
+    try { localStorage.setItem(chatSeenKey(key), String(Math.max(Date.now(), ms || 0))); } catch (e) {}
+  }
+
+  function stopChatPoll() {
+    if (state.chatTimer) { clearInterval(state.chatTimer); state.chatTimer = null; }
+  }
+
+  function msgTime(m) {
+    var t = new Date(m.created).getTime();
+    return isNaN(t) ? 0 : t;
+  }
+
+  function sortMsgs(list) {
+    return list.slice().sort(function (a, b) {
+      var d = msgTime(a) - msgTime(b);
+      if (d) return d;
+      return Number(a.id || 0) - Number(b.id || 0);
+    });
+  }
+
+  function chatDayKey(iso) {
+    var d = new Date(iso);
+    if (isNaN(d.getTime())) return String(iso || "").slice(0, 10);
+    return d.getFullYear() + "-" + pad2(d.getMonth() + 1) + "-" + pad2(d.getDate());
+  }
+
+  function chatDayLabel(iso) {
+    var d = new Date(iso);
+    if (isNaN(d.getTime())) return "";
+    var today = new Date();
+    var y = new Date(today.getTime() - 86400000);
+    var k = chatDayKey(iso);
+    if (k === isoLocalDate(today)) return "Today";
+    if (k === isoLocalDate(y)) return "Yesterday";
+    return d.toLocaleDateString(undefined, { day: "numeric", month: "short" });
+  }
+
+  function chatListTime(iso) {
+    var d = new Date(iso);
+    if (isNaN(d.getTime())) return "";
+    var today = new Date();
+    var y = new Date(today.getTime() - 86400000);
+    var k = chatDayKey(iso);
+    if (k === isoLocalDate(today)) return pad2(d.getHours()) + ":" + pad2(d.getMinutes());
+    if (k === isoLocalDate(y)) return "Yesterday";
+    return pad2(d.getDate()) + "/" + pad2(d.getMonth() + 1);
+  }
+
+  function chatMsgTime(iso) {
+    var d = new Date(iso);
+    if (isNaN(d.getTime())) return "";
+    return pad2(d.getHours()) + ":" + pad2(d.getMinutes());
+  }
+
+  function isHelperFor(sub) {
+    if (!state.member || !sub) return false;
+    var uid = state.member.uid || "";
+    var name = String(state.member.name || "").trim().toLowerCase();
+    if (sub.helper_uid && uid && sub.helper_uid === uid) return true;
+    if (sub.helper_name && String(sub.helper_name).trim().toLowerCase() === name) return true;
+    return false;
+  }
+
+  function isMissingTable(err) {
+    if (!err) return false;
+    if (err.code === "42P01") return true;
+    var msg = String(err.message || "").toLowerCase();
+    if (msg.indexOf("could not find the table") >= 0) return true;
+    return /relation .*does not exist/.test(msg);
+  }
+
+  async function loadMySubjects() {
+    if (!state.member) return [];
+    var out = [];
+    var seen = {};
+    var add = function (rows) {
+      (rows || []).forEach(function (sub) {
+        if (seen[String(sub.id)]) return;
+        seen[String(sub.id)] = true;
+        out.push(sub);
+      });
+    };
+    var r1 = await state.db.from("subjects").select("id,class,name,helper_uid,helper_name").eq("class", state.member.class).order("name");
+    if (r1.error) {
+      if (isMissingTable(r1.error)) throw { notSetUp: true, message: "Subjects are not set up yet" };
+      throw r1.error;
+    }
+    add(r1.data);
+    if (state.member.uid) {
+      var r2 = await state.db.from("subjects").select("id,class,name,helper_uid,helper_name").eq("helper_uid", state.member.uid);
+      if (!r2.error) add(r2.data);
+    }
+    var r3 = await state.db.from("subjects").select("id,class,name,helper_uid,helper_name").eq("helper_name", state.member.name);
+    if (!r3.error) add(r3.data);
+    return out;
+  }
+
+  function mapMessage(m) {
+    return {
+      id: m.id,
+      subjectId: m.subject_id,
+      senderUid: m.sender_uid || "",
+      senderName: m.sender_name || "",
+      body: m.body || "",
+      created: m.created_at,
+      editedAt: m.edited_at || "",
+      seenAt: m.seen_at || "",
+      replyTo: m.reply_to == null ? "" : String(m.reply_to),
+      fileUrl: m.file_url || "",
+      fileName: m.file_name || "",
+      pinned: !!m.pinned,
+      answered: !!m.answered
+    };
+  }
+
+  async function loadMessagesForSubjects(ids) {
+    if (!ids.length) return [];
+    var full = "id,subject_id,sender_uid,sender_name,body,created_at,edited_at,seen_at,reply_to,file_url,file_name,pinned,answered";
+    var res = await state.db.from("messages").select(full).in("subject_id", ids).order("created_at", { ascending: true }).limit(500);
+    if (res.error) {
+      if (isMissingTable(res.error)) throw { notSetUp: true, message: "Subjects are not set up yet" };
+      res = await state.db.from("messages").select("id,subject_id,sender_uid,sender_name,body,created_at").in("subject_id", ids).order("created_at", { ascending: true }).limit(500);
+      if (res.error) {
+        if (isMissingTable(res.error)) throw { notSetUp: true, message: "Subjects are not set up yet" };
+        throw res.error;
+      }
+    }
+    return (res.data || []).map(mapMessage);
+  }
+
+  function chatOtherKey(uid, name) {
+    return uid ? "u:" + uid : "n:" + String(name || "").trim().toLowerCase();
+  }
+
+  function buildChatConvs(allSubjects, msgsBySub) {
+    var myUid = state.member.uid || "";
+    var myName = String(state.member.name || "").trim();
+    var myNameLow = myName.toLowerCase();
+    var klass = state.member.class;
+    var helperUids = {};
+    (allSubjects || []).forEach(function (sub) {
+      if (sub.helper_uid) helperUids[sub.helper_uid] = true;
+    });
+    var helperSubjects = (allSubjects || []).filter(isHelperFor).sort(function (a, b) {
+      return String(a.name || "").localeCompare(String(b.name || ""));
+    });
+    var iAmHelper = helperSubjects.length > 0;
+    var studentSubjects = (allSubjects || []).filter(function (sub) {
+      if (isHelperFor(sub) || sub.class !== klass) return false;
+      if (iAmHelper && sub.helper_uid && helperUids[sub.helper_uid]) return false;
+      return true;
+    });
+
+    var convs = [];
+
+    // student side: one chat per helper
+    var groups = {};
+    var order = [];
+    studentSubjects.forEach(function (sub) {
+      var key;
+      if (sub.helper_uid) key = "h:" + sub.helper_uid;
+      else if (sub.helper_name && String(sub.helper_name).trim()) key = "hn:" + String(sub.helper_name).trim().toLowerCase();
+      else key = "none:" + sub.id;
+      if (!groups[key]) { groups[key] = []; order.push(key); }
+      groups[key].push(sub);
+    });
+    order.sort(function (a, b) {
+      return String(groups[a][0].helper_name || "").localeCompare(String(groups[b][0].helper_name || ""));
+    });
+    order.forEach(function (key) {
+      var subs = groups[key].slice().sort(function (a, b) { return String(a.name).localeCompare(String(b.name)); });
+      var name = "";
+      subs.forEach(function (sub) { if (!name && sub.helper_name) name = String(sub.helper_name).trim(); });
+      if (!name) name = "No helper yet";
+      var uid = "";
+      subs.forEach(function (sub) { if (!uid && sub.helper_uid) uid = sub.helper_uid; });
+      var merged = [];
+      subs.forEach(function (sub) { merged = merged.concat(msgsBySub[sub.id] || []); });
+      merged = sortMsgs(merged);
+      var seenMs = chatSeenTs(key);
+      var unread = 0;
+      merged.forEach(function (m) {
+        if (m.senderUid === myUid) return;
+        if (msgTime(m) > seenMs) unread++;
+      });
+      convs.push({
+        key: key, name: name, uid: uid, helperSide: false,
+        subjects: subs, messages: merged, last: merged.length ? merged[merged.length - 1] : null,
+        unread: unread
+      });
+    });
+
+    // helper side: one chat per student who messaged this helper
+    if (helperSubjects.length) {
+      var part = {};
+      var excluded = function (uid, name) {
+        if (uid && uid === myUid) return true;
+        if (uid && helperUids[uid]) return true;
+        if (!uid && String(name || "").trim().toLowerCase() === myNameLow) return true;
+        return false;
+      };
+      helperSubjects.forEach(function (sub) {
+        var list = sortMsgs(msgsBySub[sub.id] || []);
+        var byId = {};
+        list.forEach(function (m) { byId[String(m.id)] = m; });
+        var lastOther = null;
+        list.forEach(function (m) {
+          if (m.senderUid === myUid) {
+            var k = null;
+            if (m.replyTo) {
+              var q = byId[String(m.replyTo)];
+              if (q && q.senderUid !== myUid && !excluded(q.senderUid, q.senderName)) k = chatOtherKey(q.senderUid, q.senderName);
+            }
+            if (!k) k = lastOther;
+            if (k) { if (!part[k]) part[k] = []; part[k].push(m); }
+          } else {
+            if (excluded(m.senderUid, m.senderName)) return;
+            var k2 = chatOtherKey(m.senderUid, m.senderName);
+            if (!part[k2]) part[k2] = [];
+            part[k2].push(m);
+            lastOther = k2;
+          }
+        });
+      });
+      Object.keys(part).forEach(function (okey) {
+        var key = "s:" + okey;
+        var msgs = sortMsgs(part[okey]);
+        if (!msgs.length) return;
+        var name = "";
+        for (var i = msgs.length - 1; i >= 0; i--) {
+          if (msgs[i].senderUid !== myUid && msgs[i].senderName) { name = msgs[i].senderName; break; }
+        }
+        if (!name) name = "Student";
+        var uid = okey.indexOf("u:") === 0 ? okey.slice(2) : "";
+        var seenMs = chatSeenTs(key);
+        var unread = 0;
+        msgs.forEach(function (m) { if (m.senderUid !== myUid && msgTime(m) > seenMs) unread++; });
+        convs.push({
+          key: key, name: name, uid: uid, helperSide: true,
+          subjects: helperSubjects, messages: msgs, last: msgs[msgs.length - 1],
+          unread: unread
+        });
+      });
+    }
+
+    convs.sort(function (a, b) {
+      var ta = a.last ? msgTime(a.last) : 0;
+      var tb = b.last ? msgTime(b.last) : 0;
+      if (tb !== ta) return tb - ta;
+      return String(a.name).localeCompare(String(b.name));
+    });
+    return convs;
+  }
+
+  async function loadChatData() {
+    var subs = await loadMySubjects();
+    if (!subs.length) return { convs: [] };
+    var msgs = await loadMessagesForSubjects(subs.map(function (sub) { return sub.id; }));
+    var bySub = {};
+    msgs.forEach(function (m) {
+      if (!bySub[m.subjectId]) bySub[m.subjectId] = [];
+      bySub[m.subjectId].push(m);
+    });
+    Object.keys(bySub).forEach(function (k) { bySub[k] = sortMsgs(bySub[k]); });
+    return { convs: buildChatConvs(subs, bySub) };
+  }
+
+  async function refreshChatBadge() {
+    if (!state.member) return;
+    try {
+      var data = await loadChatData();
+      state.chatConvs = data.convs;
+      state.chatUnread = data.convs.reduce(function (n, c) { return n + (c.unread || 0); }, 0);
+    } catch (e) {
+      state.chatUnread = 0;
+    }
+    whoami();
+    renderBoards();
+  }
+
+  function subjectNameOf(conv, id) {
+    var sub = (conv.subjects || []).filter(function (x) { return String(x.id) === String(id); })[0];
+    return sub ? sub.name : "";
+  }
+
+  function renderChats() {
+    stopChatPoll();
+    app().innerHTML = "";
+    var head = h("div", "card");
+    head.appendChild(h("h2", null, "Chats"));
+    head.appendChild(h("p", null, "One chat per person. Subject helpers answer here, privately."));
+    var headRow = h("div", "row");
+    var refreshBtn = h("button", "btn small", "Refresh");
+    refreshBtn.addEventListener("click", loadChatsToView);
+    headRow.appendChild(refreshBtn);
+    if ((state.chatUnread || 0) > 0) {
+      var mr = h("button", "btn small", "Mark all read");
+      mr.addEventListener("click", markAllRead);
+      headRow.appendChild(mr);
+    }
+    head.appendChild(headRow);
+    app().appendChild(head);
+    var host = h("div");
+    host.id = "chatlist";
+    host.appendChild(h("div", "tiny", "Loading chats…"));
+    app().appendChild(host);
+    loadChatsToView();
+  }
+
+  async function loadChatsToView() {
+    var host = el("chatlist");
+    if (!host || state.view !== "chats") return;
+    try {
+      var data = await loadChatData();
+      state.chatConvs = data.convs;
+      state.chatUnread = data.convs.reduce(function (n, c) { return n + (c.unread || 0); }, 0);
+      whoami();
+      renderBoards();
+      if (state.view !== "chats") return;
+      host.innerHTML = "";
+      if (!state.chatConvs.length) {
+        var empty = h("div", "empty");
+        var b = document.createElement("b");
+        b.textContent = "No chats yet";
+        empty.appendChild(b);
+        empty.appendChild(document.createTextNode(
+          "Subjects appear here once an admin adds them in Admin, with a helper for your class."
+        ));
+        host.appendChild(empty);
+        return;
+      }
+      state.chatConvs.forEach(function (c) {
+        var row = h("div", "chatrow");
+        var av = h("span", "cav", initials(c.name));
+        av.style.background = avatarColour(c.name);
+        row.appendChild(av);
+        var main = h("div", "cmain");
+        var top = h("div", "ctop");
+        top.appendChild(h("span", "cname", c.name));
+        if (c.last) top.appendChild(h("span", "ctime", chatListTime(c.last.created)));
+        main.appendChild(top);
+        var bottom = h("div", "ctop");
+        var preview = c.last
+          ? ((c.last.senderUid === state.member.uid ? "You: " : "") + (c.last.body || (c.last.fileName ? "Attachment: " + c.last.fileName : "")))
+          : "Say hi to " + c.name;
+        bottom.appendChild(h("span", "cprev", preview));
+        if (c.unread > 0) bottom.appendChild(h("span", "cbadge", c.unread > 99 ? "99+" : String(c.unread)));
+        main.appendChild(bottom);
+        row.appendChild(main);
+        row.addEventListener("click", function () { openChat(c); });
+        host.appendChild(row);
+      });
+    } catch (e) {
+      host.innerHTML = "";
+      var noteBox = h("div", "banner");
+      noteBox.textContent = (e && e.notSetUp)
+        ? "Subjects are not set up yet. An admin adds them in Admin."
+        : "Could not load chats: " + (e && e.message ? e.message : "error");
+      host.appendChild(noteBox);
+    }
+  }
+
+  function openChat(conv) {
+    state.view = "chat";
+    state.chatKey = conv.key;
+    state.chatConv = conv;
+    state.chatMsgs = conv.messages || [];
+    state.chatReactions = [];
+    state.chatReply = null;
+    state.chatEditing = null;
+    state.chatSubjectId = null;
+    try {
+      var savedSub = localStorage.getItem("wc.chatsub." + conv.key);
+      if (savedSub && conv.subjects.some(function (sub) { return String(sub.id) === String(savedSub); })) state.chatSubjectId = savedSub;
+    } catch (e) {}
+    if (!state.chatSubjectId) state.chatSubjectId = conv.subjects.length ? conv.subjects[0].id : null;
+    renderBoards();
+    renderChat();
+  }
+
+  function renderChat() {
+    stopChatPoll();
+    app().innerHTML = "";
+    var conv = state.chatConv;
+    if (!conv) { state.view = "chats"; renderApp(); return; }
+    var head = h("div", "thread-head");
+    var back = h("button", "icon-btn", "\u2039");
+    back.setAttribute("aria-label", "Back to chats");
+    back.addEventListener("click", function () {
+      stopChatPoll();
+      setChatSeen(conv.key, Date.now());
+      state.view = "chats";
+      state.chatConv = null;
+      renderBoards();
+      renderApp();
+    });
+    head.appendChild(back);
+    var av = h("span", "cav", initials(conv.name));
+    av.style.background = avatarColour(conv.name);
+    head.appendChild(av);
+    var who = h("div");
+    who.style.cssText = "flex:1;min-width:0";
+    var nameLine = h("div", null, conv.name);
+    nameLine.style.fontWeight = "700";
+    who.appendChild(nameLine);
+    var subTitle = conv.subjects.map(function (sub) { return sub.name; }).join(" · ");
+    var subLine = h("div", "tiny", subTitle + (conv.helperSide ? " · student" : ""));
+    subLine.style.cssText = "white-space:nowrap;overflow:hidden;text-overflow:ellipsis";
+    who.appendChild(subLine);
+    head.appendChild(who);
+    app().appendChild(head);
+
+    var pinHost = h("div");
+    pinHost.id = "chatPin";
+    app().appendChild(pinHost);
+
+    var notes = h("div");
+    notes.id = "chatNote";
+    app().appendChild(notes);
+
+    var thread = h("div");
+    thread.id = "thread";
+    thread.className = "threadscroll";
+    app().appendChild(thread);
+
+    var composer = h("div", "composer");
+    composer.style.cssText = "position:sticky;bottom:0;z-index:5;margin-top:8px";
+    var banners = h("div");
+    banners.id = "chatBanners";
+    composer.appendChild(banners);
+
+    if (conv.subjects.length > 1) {
+      var subRow = h("div");
+      subRow.id = "chatSubRow";
+      subRow.style.cssText = "display:flex;gap:6px;flex-wrap:wrap;margin-bottom:6px;align-items:center";
+      subRow.appendChild(h("span", "tiny", "Send in"));
+      conv.subjects.forEach(function (sub) {
+        var chip = h("button", "chip", sub.name);
+        chip.type = "button";
+        chip.setAttribute("data-on", String(sub.id) === String(state.chatSubjectId) ? "1" : "0");
+        chip.addEventListener("click", function () {
+          state.chatSubjectId = sub.id;
+          try { localStorage.setItem("wc.chatsub." + conv.key, String(sub.id)); } catch (e) {}
+          renderChatComposerChips(subRow, conv);
+        });
+        subRow.appendChild(chip);
+      });
+      composer.appendChild(subRow);
+    }
+
+    var inputRow = h("div", "composer-row");
+    var input = h("input");
+    input.id = "chatInput";
+    input.placeholder = "Message " + conv.name + "…";
+    input.maxLength = 500;
+    input.style.flex = "1";
+    input.addEventListener("keydown", function (e) {
+      if (e.key === "Enter") { e.preventDefault(); sendChatMessage(); }
+    });
+    var send = h("button", "send", "Send");
+    send.id = "chatSend";
+    send.addEventListener("click", sendChatMessage);
+    inputRow.appendChild(input);
+    inputRow.appendChild(send);
+    composer.appendChild(inputRow);
+    app().appendChild(composer);
+
+    updateChatBanners();
+    drawChatThread();
+    refreshChatThread();
+    state.chatTimer = setInterval(function () {
+      if (state.view !== "chat") { stopChatPoll(); return; }
+      refreshChatThread();
+    }, 5000);
+  }
+
+  function renderChatComposerChips(subRow, conv) {
+    var chips = subRow.querySelectorAll(".chip");
+    chips.forEach(function (chip, idx) {
+      var sub = conv.subjects[idx];
+      if (sub) chip.setAttribute("data-on", String(sub.id) === String(state.chatSubjectId) ? "1" : "0");
+    });
+  }
+
+  function updateChatBanners() {
+    var host = el("chatBanners");
+    if (!host) return;
+    host.innerHTML = "";
+    if (state.chatEditing) {
+      var er = h("div", "tiny", "Editing message");
+      er.style.cssText = "display:flex;justify-content:space-between;align-items:center;margin-bottom:6px";
+      var cancelE = h("button", "btn plain", "Cancel");
+      cancelE.addEventListener("click", function () {
+        state.chatEditing = null;
+        var inp = el("chatInput");
+        if (inp) inp.value = "";
+        updateChatBanners();
+      });
+      er.appendChild(cancelE);
+      host.appendChild(er);
+    }
+    if (state.chatReply) {
+      var rp = state.chatReply;
+      var rr = h("div", "quote");
+      rr.style.cssText = "display:flex;justify-content:space-between;align-items:center;gap:8px;max-width:100%;margin-bottom:6px";
+      var txt = h("span", null, "Replying to " + (rp.senderUid === state.member.uid ? "yourself" : (rp.senderName || (state.chatConv ? state.chatConv.name : ""))) + ": " + String(rp.body || "").slice(0, 60));
+      txt.style.cssText = "overflow:hidden;text-overflow:ellipsis;white-space:nowrap";
+      var cancelR = h("button", "btn plain", "\u00d7");
+      cancelR.addEventListener("click", function () { state.chatReply = null; updateChatBanners(); });
+      rr.appendChild(txt);
+      rr.appendChild(cancelR);
+      host.appendChild(rr);
+    }
+  }
+
+  function attachLongPress(node, fn) {
+    var timer = null;
+    var cancel = function () { if (timer) { clearTimeout(timer); timer = null; } };
+    node.addEventListener("contextmenu", function (e) {
+      e.preventDefault();
+      cancel();
+      fn();
+    });
+    node.addEventListener("pointerdown", function (e) {
+      if (e.pointerType === "mouse" && e.button !== 0) return;
+      cancel();
+      timer = setTimeout(function () { timer = null; fn(); }, 480);
+    });
+    node.addEventListener("pointerup", cancel);
+    node.addEventListener("pointermove", cancel);
+    node.addEventListener("pointercancel", cancel);
+    node.addEventListener("pointerleave", cancel);
+  }
+
+  function drawChatThread() {
+    var thread = el("thread");
+    if (!thread || !state.chatConv) return;
+    var conv = state.chatConv;
+    var pinHost = el("chatPin");
+    var msgs = state.chatMsgs || [];
+    var mineUid = state.member.uid || "";
+    var nearBottom = thread.dataset.init !== "1" || (thread.scrollHeight - thread.scrollTop - thread.clientHeight < 140);
+    thread.innerHTML = "";
+    if (pinHost) {
+      pinHost.innerHTML = "";
+      var pinned = msgs.filter(function (m) { return m.pinned; })[0] || null;
+      if (pinned) {
+        pinHost.appendChild(h("div", "pinbanner", "\uD83D\uDCCC " + String(pinned.body || "").slice(0, 90)));
+      }
+    }
+    if (!msgs.length) {
+      var empty = h("div", "empty");
+      var eb = document.createElement("b");
+      eb.textContent = "No messages yet";
+      empty.appendChild(eb);
+      empty.appendChild(document.createTextNode(conv.helperSide
+        ? "Chat with " + conv.name + "."
+        : "Ask " + conv.name + " about " + conv.subjects.map(function (sub) { return sub.name; }).join(", ") + "."));
+      thread.appendChild(empty);
+      thread.dataset.init = "1";
+      return;
+    }
+    var lastDay = null;
+    msgs.forEach(function (m) {
+      var dayKey = chatDayKey(m.created);
+      if (dayKey !== lastDay) {
+        lastDay = dayKey;
+        var sep = h("div", "daysep");
+        sep.appendChild(h("span", null, chatDayLabel(m.created)));
+        thread.appendChild(sep);
+      }
+      var mine = m.senderUid === mineUid;
+      var wrap = h("div", "msg " + (mine ? "mine" : "other"));
+      if (conv.subjects.length > 1) {
+        var sn = subjectNameOf(conv, m.subjectId);
+        if (sn) wrap.appendChild(h("span", "subchip", sn));
+      }
+      if (m.replyTo) {
+        var quoted = msgs.filter(function (x) { return String(x.id) === String(m.replyTo); })[0];
+        var qd = h("div", "quote", quoted
+          ? ((quoted.senderUid === mineUid ? "You" : (quoted.senderName || conv.name)) + ": " + String(quoted.body || "").replace(/\n/g, " ").slice(0, 70))
+          : "Replying to a message");
+        wrap.appendChild(qd);
+      }
+      var bubble = h("div", "bubble");
+      if (m.body) bubble.appendChild(document.createTextNode(m.body));
+      if (m.fileUrl) {
+        var fl = document.createElement("a");
+        fl.href = m.fileUrl;
+        fl.target = "_blank";
+        fl.rel = "noopener";
+        fl.textContent = m.fileName || "Open file";
+        fl.style.cssText = "display:block;font-size:12px;color:" + (mine ? "#08101f" : "#8ba0ff") + ";margin-top:4px;text-decoration:underline";
+        bubble.appendChild(fl);
+      }
+      var meta = h("div", "meta");
+      if (m.editedAt) meta.appendChild(h("span", null, "(edited)"));
+      meta.appendChild(h("span", null, chatMsgTime(m.created)));
+      if (mine) {
+        var tick = h("span", null, m.seenAt ? "\u2713\u2713" : "\u2713");
+        if (m.seenAt) tick.style.fontWeight = "700";
+        meta.appendChild(tick);
+      }
+      if (m.answered) meta.appendChild(h("span", null, "\u00b7 answered"));
+      bubble.appendChild(meta);
+      attachLongPress(bubble, function () { openMsgMenu(m); });
+      wrap.appendChild(bubble);
+
+      var reacts = (state.chatReactions || []).filter(function (r) { return String(r.messageId) === String(m.id); });
+      if (reacts.length) {
+        var row = h("div", "reactrow");
+        var groups = {};
+        reacts.forEach(function (r) { groups[r.emoji] = (groups[r.emoji] || 0) + 1; });
+        Object.keys(groups).forEach(function (emo) {
+          var mineHere = reacts.some(function (r) { return r.emoji === emo && r.uid === mineUid; });
+          var chip = h("button", "reactchip", emo + " " + groups[emo]);
+          chip.type = "button";
+          chip.setAttribute("data-on", mineHere ? "1" : "0");
+          chip.addEventListener("click", function () { toggleMsgReaction(m, emo); });
+          row.appendChild(chip);
+        });
+        wrap.appendChild(row);
+      }
+      thread.appendChild(wrap);
+    });
+    thread.dataset.init = "1";
+    if (nearBottom) thread.scrollTop = thread.scrollHeight;
+  }
+
+  async function refreshChatThread() {
+    var conv = state.chatConv;
+    if (!conv || state.view !== "chat") return;
+    try {
+      var subs = await loadMySubjects();
+      var msgs = await loadMessagesForSubjects(subs.map(function (sub) { return sub.id; }));
+      var bySub = {};
+      msgs.forEach(function (m) {
+        if (!bySub[m.subjectId]) bySub[m.subjectId] = [];
+        bySub[m.subjectId].push(m);
+      });
+      Object.keys(bySub).forEach(function (k) { bySub[k] = sortMsgs(bySub[k]); });
+      var convs = buildChatConvs(subs, bySub);
+      var findKey = String(conv.key);
+      var fresh = convs.filter(function (c) { return String(c.key) === findKey; })[0];
+      if (!fresh) {
+        state.chatMsgs = [];
+        drawChatThread();
+        return;
+      }
+      state.chatConv = fresh;
+      state.chatConvs = convs;
+      state.chatUnread = convs.reduce(function (n, c) { return n + (c.unread || 0); }, 0);
+      var ids = fresh.messages.map(function (m) { return m.id; });
+      if (ids.length) {
+        var rres = await state.db.from("message_reactions").select("message_id,uid,emoji").in("message_id", ids);
+        state.chatReactions = (!rres.error && rres.data ? rres.data : []).map(function (r) {
+          return { messageId: r.message_id, uid: r.uid, emoji: r.emoji };
+        });
+      } else {
+        state.chatReactions = [];
+      }
+      var newest = 0;
+      fresh.messages.forEach(function (m) { var t = msgTime(m); if (t > newest) newest = t; });
+      setChatSeen(fresh.key, newest);
+      if (fresh.helperSide || isSuper()) {
+        var toMark = fresh.messages.filter(function (m) { return m.senderUid !== state.member.uid && !m.seenAt; });
+        if (toMark.length) {
+          var iso = new Date().toISOString();
+          state.db.from("messages").update({ seen_at: iso })
+            .in("id", toMark.map(function (m) { return m.id; }))
+            .is("seen_at", null)
+            .then(function () {}, function () {});
+          toMark.forEach(function (m) { m.seenAt = iso; });
+        }
+      }
+      state.chatMsgs = fresh.messages;
+      var noteEl = el("chatNote");
+      if (noteEl) noteEl.innerHTML = "";
+      drawChatThread();
+      whoami();
+      renderBoards();
+    } catch (e) {
+      var n = el("chatNote");
+      if (n) {
+        n.innerHTML = "";
+        n.appendChild(h("div", "banner bad", (e && e.notSetUp)
+          ? "Subjects are not set up yet."
+          : "Could not load messages" + (e && e.message ? ": " + e.message : "")));
+      }
+    }
+  }
+
+  async function sendChatMessage() {
+    var conv = state.chatConv;
+    var input = el("chatInput");
+    if (!conv || !input) return;
+    var text = String(input.value || "").trim();
+    if (!text) return;
+    var targetId = state.chatSubjectId;
+    if (!targetId && conv.subjects.length) targetId = conv.subjects[0].id;
+    if (!targetId) { toast("No subject picked"); return; }
+    var sendBtn = el("chatSend");
+    if (sendBtn) sendBtn.disabled = true;
+    try {
+      if (state.chatEditing) {
+        var em = state.chatEditing;
+        var r1 = await state.db.from("messages")
+          .update({ body: text, edited_at: new Date().toISOString() }).eq("id", em.id);
+        if (r1.error) {
+          var r1b = await state.db.from("messages").update({ body: text }).eq("id", em.id);
+          if (r1b.error) throw r1b.error;
+        }
+        state.chatEditing = null;
+        input.value = "";
+        updateChatBanners();
+      } else {
+        var payload = {
+          subject_id: targetId,
+          sender_uid: state.member.uid,
+          sender_name: state.member.name,
+          body: text
+        };
+        if (state.chatReply) payload.reply_to = state.chatReply.id;
+        var res = await state.db.from("messages").insert(payload);
+        if (res.error && payload.reply_to && /reply_to|column/i.test(res.error.message || "")) {
+          delete payload.reply_to;
+          res = await state.db.from("messages").insert(payload);
+        }
+        if (res.error) throw res.error;
+        input.value = "";
+        state.chatReply = null;
+        updateChatBanners();
+      }
+      await refreshChatThread();
+    } catch (e) {
+      toast("Could not send: " + (e && e.message ? e.message : "error"));
+    }
+    if (sendBtn) sendBtn.disabled = false;
+    input.focus();
+  }
+
+  async function toggleMsgReaction(msg, emoji) {
+    if (!state.chatConv) return;
+    var mineUid = state.member.uid;
+    var mine = (state.chatReactions || []).filter(function (r) {
+      return String(r.messageId) === String(msg.id) && r.uid === mineUid;
+    })[0];
+    var dres = await state.db.from("message_reactions").delete().eq("message_id", msg.id).eq("uid", mineUid);
+    if (!(mine && mine.emoji === emoji)) {
+      var ires = await state.db.from("message_reactions").insert({ message_id: msg.id, uid: mineUid, emoji: emoji });
+      if (ires.error) {
+        toast("Could not react: " + ires.error.message);
+        return;
+      }
+    } else if (dres.error) {
+      toast("Could not react: " + dres.error.message);
+      return;
+    }
+    await refreshChatThread();
+  }
+
+  function openMsgMenu(msg) {
+    var old = el("rolepick"); if (old) old.remove();
+    var conv = state.chatConv;
+    var mineUid = state.member.uid;
+    var isMine = msg.senderUid === mineUid;
+    var canPin = conv && (conv.helperSide || isSuper() || hasPerm("pin_posts"));
+    var scrim = h("div");
+    scrim.id = "rolepick";
+    scrim.style.cssText = "position:fixed;inset:0;z-index:76;display:flex;align-items:flex-end;justify-content:center;background:rgba(4,6,10,.62);backdrop-filter:blur(6px)";
+    scrim.addEventListener("click", function (e) { if (e.target === scrim) scrim.remove(); });
+    var sheet = h("div");
+    sheet.style.cssText = "width:100%;max-width:640px;background:#0d111a;border:1px solid rgba(255,255,255,.09);border-radius:22px 22px 0 0;padding:18px 18px calc(22px + env(safe-area-inset-bottom));max-height:84vh;overflow:auto";
+    sheet.appendChild(h("h2", null, "Message"));
+    sheet.appendChild(h("p", null, (msg.senderName || (isMine ? "You" : (conv ? conv.name : ""))) + ": " + String(msg.body || "").slice(0, 120)));
+
+    var erow = h("div");
+    erow.style.cssText = "display:flex;gap:8px;flex-wrap:wrap;margin:10px 0";
+    var mineReact = (state.chatReactions || []).filter(function (r) {
+      return String(r.messageId) === String(msg.id) && r.uid === mineUid;
+    })[0];
+    CHAT_EMOJI.forEach(function (emo) {
+      var eb = h("button", "btn small", emo);
+      eb.style.fontSize = "17px";
+      if (mineReact && mineReact.emoji === emo) eb.className = "btn small primary";
+      eb.addEventListener("click", function () {
+        scrim.remove();
+        toggleMsgReaction(msg, emo);
+      });
+      erow.appendChild(eb);
+    });
+    sheet.appendChild(erow);
+
+    var actions = [];
+    actions.push(["Reply", function () {
+      state.chatReply = msg;
+      var inp = el("chatInput");
+      if (inp) inp.focus();
+      updateChatBanners();
+    }]);
+    actions.push(["Copy", function () {
+      if (navigator.clipboard) navigator.clipboard.writeText(msg.body || "").then(function () { toast("Copied"); });
+    }]);
+    if (isMine) {
+      actions.push(["Edit", function () {
+        state.chatEditing = msg;
+        state.chatReply = null;
+        var inp = el("chatInput");
+        if (inp) { inp.value = msg.body || ""; inp.focus(); }
+        updateChatBanners();
+      }]);
+      actions.push(["Delete", async function () {
+        if (prefs().confirmDelete !== false && !confirm("Delete this message?")) return;
+        var r = await state.db.from("messages").delete().eq("id", msg.id);
+        if (r.error) { toast("Could not delete: " + r.error.message); return; }
+        toast("Deleted");
+        refreshChatThread();
+      }]);
+    }
+    if (canPin) {
+      actions.push([msg.pinned ? "Unpin" : "Pin", async function () {
+        var r = await state.db.from("messages").update({ pinned: !msg.pinned }).eq("id", msg.id);
+        if (r.error) { toast("Could not pin: " + r.error.message); return; }
+        refreshChatThread();
+      }]);
+    }
+    actions.forEach(function (pair) {
+      var b = h("button", "btn", pair[0]);
+      b.style.cssText = "width:100%;margin-top:8px";
+      b.addEventListener("click", function () { scrim.remove(); pair[1](); });
+      sheet.appendChild(b);
+    });
+    var close = h("button", "btn plain", "Close");
+    close.style.width = "100%";
+    close.addEventListener("click", function () { scrim.remove(); });
+    sheet.appendChild(close);
+    scrim.appendChild(sheet);
+    document.body.appendChild(scrim);
+  }
+
+  /* ---------- admin subjects ---------- */
+
+  async function loadSubjectsAdmin() {
+    var holder = el("subjectsAdmin");
+    if (!holder) return;
+    holder.innerHTML = "";
+    var sres = await state.db.from("subjects").select("id,class,name,helper_uid,helper_name").order("class").order("name");
+    if (sres.error) {
+      holder.appendChild(h("p", "tiny", "Run supabase-v21.sql to get subjects."));
+      return;
+    }
+    var mres = await state.db.from("members").select("uid,name,class").order("name");
+    var members = ((!mres.error && mres.data) ? mres.data : []).filter(function (m) { return !!m.uid; });
+    var subs = (sres.data || []).filter(function (sub) { return isSuper() || sub.class === state.member.class; });
+
+    var form = h("div");
+    form.style.cssText = "padding-bottom:10px;margin-bottom:10px;border-bottom:1px dashed var(--line)";
+    var nameF = h("div", "field");
+    nameF.appendChild(h("label", null, "New subject"));
+    var nameInput = h("input");
+    nameInput.placeholder = "e.g. Physics";
+    nameInput.maxLength = 40;
+    nameF.appendChild(nameInput);
+    form.appendChild(nameF);
+    var classF = h("div", "field");
+    classF.appendChild(h("label", null, "Class"));
+    var classSel = document.createElement("select");
+    var usableClasses = isSuper() ? CLASSES : [state.member.class];
+    usableClasses.forEach(function (c) {
+      var o = document.createElement("option");
+      o.value = c;
+      o.textContent = c;
+      classSel.appendChild(o);
+    });
+    classF.appendChild(classSel);
+    form.appendChild(classF);
+    var helpF = h("div", "field");
+    helpF.appendChild(h("label", null, "Helper"));
+    var helpSel = document.createElement("select");
+    helpF.appendChild(helpSel);
+    form.appendChild(helpF);
+    var fillHelpers = function () {
+      helpSel.innerHTML = "";
+      var cls = classSel.value;
+      var list = members.filter(function (m) { return m.class === cls; });
+      if (!list.length) {
+        var o0 = document.createElement("option");
+        o0.value = "";
+        o0.textContent = "no one in " + cls + " yet";
+        helpSel.appendChild(o0);
+      }
+      list.forEach(function (m) {
+        var o = document.createElement("option");
+        o.value = m.uid;
+        o.textContent = m.name;
+        o.setAttribute("data-name", m.name);
+        helpSel.appendChild(o);
+      });
+    };
+    classSel.addEventListener("change", fillHelpers);
+    fillHelpers();
+    var add = h("button", "btn primary", "Add subject");
+    add.style.width = "100%";
+    add.addEventListener("click", async function () {
+      var nm = nameInput.value.trim();
+      if (!nm) { toast("Give the subject a name"); return; }
+      var cls = classSel.value;
+      var opt = helpSel.options[helpSel.selectedIndex];
+      var hUid = opt ? opt.value : "";
+      var hName = opt ? (opt.getAttribute("data-name") || opt.textContent) : "";
+      if (!hUid) { toast("Pick a helper from " + cls); return; }
+      add.disabled = true;
+      var r = await state.db.from("subjects").insert({
+        name: nm, class: cls, helper_uid: hUid, helper_name: hName
+      });
+      add.disabled = false;
+      if (r.error) {
+        toast("Could not add: " + r.error.message);
+        note("subject add failed: " + r.error.message);
+        return;
+      }
+      toast("Subject added");
+      refreshChatBadge();
+      loadSubjectsAdmin();
+    });
+    form.appendChild(add);
+    holder.appendChild(form);
+
+    if (!subs.length) {
+      holder.appendChild(h("p", "tiny", "No subjects yet."));
+      return;
+    }
+    subs.forEach(function (sub) {
+      var row = h("div", "item");
+      var txt = h("div", "txt");
+      txt.appendChild(h("div", null, sub.name));
+      txt.appendChild(h("div", "tiny", sub.class + " · with " + (sub.helper_name || "nobody yet")));
+      row.appendChild(txt);
+      var ch = h("button", "btn small", "Helper");
+      ch.addEventListener("click", function () { openSubjectHelper(sub, members); });
+      row.appendChild(ch);
+      var del = h("button", "btn small danger", "Delete");
+      del.addEventListener("click", async function () {
+        if (!confirm("Delete " + sub.name + " for " + sub.class + "? Its messages stay in the database.")) return;
+        var r = await state.db.from("subjects").delete().eq("id", sub.id);
+        if (r.error) { toast("Could not delete: " + r.error.message); return; }
+        toast("Deleted " + sub.name);
+        refreshChatBadge();
+        loadSubjectsAdmin();
+      });
+      row.appendChild(del);
+      holder.appendChild(row);
+    });
+  }
+
+  function openSubjectHelper(sub, members) {
+    var old = el("rolepick"); if (old) old.remove();
+    var scrim = h("div");
+    scrim.id = "rolepick";
+    scrim.style.cssText = "position:fixed;inset:0;z-index:76;display:flex;align-items:flex-end;justify-content:center;background:rgba(4,6,10,.62);backdrop-filter:blur(6px)";
+    scrim.addEventListener("click", function (e) { if (e.target === scrim) scrim.remove(); });
+    var sheet = h("div");
+    sheet.style.cssText = "width:100%;max-width:640px;background:#0d111a;border:1px solid rgba(255,255,255,.09);border-radius:22px 22px 0 0;padding:18px 18px calc(22px + env(safe-area-inset-bottom));max-height:84vh;overflow:auto";
+    sheet.appendChild(h("h2", null, "Helper for " + sub.name));
+    sheet.appendChild(h("p", null, "Pick someone from " + sub.class + "."));
+    var list = members.filter(function (m) { return m.class === sub.class; });
+    if (!list.length) sheet.appendChild(h("p", "tiny", "No one in " + sub.class + " has an account yet."));
+    list.forEach(function (m) {
+      var b = h("button", "btn" + (m.uid === sub.helper_uid ? " primary" : ""), m.name);
+      b.style.cssText = "width:100%;margin-top:8px";
+      b.addEventListener("click", async function () {
+        var r = await state.db.from("subjects").update({ helper_uid: m.uid, helper_name: m.name }).eq("id", sub.id);
+        if (r.error) { toast("Could not change: " + r.error.message); return; }
+        scrim.remove();
+        toast(sub.name + " is now with " + m.name);
+        refreshChatBadge();
+        loadSubjectsAdmin();
+      });
+      sheet.appendChild(b);
+    });
+    var close = h("button", "btn plain", "Close");
+    close.style.width = "100%";
+    close.addEventListener("click", function () { scrim.remove(); });
+    sheet.appendChild(close);
+    scrim.appendChild(sheet);
+    document.body.appendChild(scrim);
   }
 
   /* ---------- shell ---------- */
 
   function renderBoards() {
     var nav = el("boards");
+    var keepLeft = nav.scrollLeft || 0;
     nav.innerHTML = "";
     if (!state.member) return;
 
     BOARDS.forEach(function (b) {
-      var btn = h("button", "tab", b.label);
+      var btn = h("button", "tab");
       btn.type = "button";
       btn.setAttribute("role", "tab");
       btn.setAttribute("aria-selected", b.id === state.board && state.view === "board" ? "true" : "false");
+      btn.appendChild(document.createTextNode(b.label));
+      var cnt = (state.unreadByBoard || {})[b.id] || 0;
+      if (cnt > 0 && !(b.id === state.board && state.view === "board")) {
+        btn.appendChild(h("span", "tdot"));
+      }
       btn.addEventListener("click", function () {
+        stopChatPoll();
         state.board = b.id;
         state.view = "board";
+        state.savedFilter = false;
+        state.query = "";
         renderBoards();
         renderApp();
       });
       nav.appendChild(btn);
     });
 
+    var chatsBtn = h("button", "tab");
+    chatsBtn.type = "button";
+    chatsBtn.setAttribute("role", "tab");
+    chatsBtn.setAttribute("aria-selected", (state.view === "chats" || state.view === "chat") ? "true" : "false");
+    chatsBtn.appendChild(document.createTextNode("Chats"));
+    if ((state.chatUnread || 0) > 0) {
+      chatsBtn.appendChild(h("span", "tcount", state.chatUnread > 99 ? "99+" : String(state.chatUnread)));
+    }
+    chatsBtn.addEventListener("click", function () {
+      stopChatPoll();
+      state.view = "chats";
+      state.chatConv = null;
+      renderBoards();
+      renderApp();
+    });
+    nav.appendChild(chatsBtn);
+
+    var calBtn = h("button", "tab", "Calendar");
+    calBtn.type = "button";
+    calBtn.setAttribute("role", "tab");
+    calBtn.setAttribute("aria-selected", state.view === "calendar" ? "true" : "false");
+    calBtn.addEventListener("click", function () {
+      stopChatPoll();
+      state.view = "calendar";
+      state.calDay = null;
+      renderBoards();
+      renderApp();
+    });
+    nav.appendChild(calBtn);
+
     if (canManage()) {
       var adminBtn = h("button", "tab", "Admin");
       adminBtn.type = "button";
-      adminBtn.setAttribute("aria-selected", state.view === "admin" ? "true" : "false");
+      adminBtn.setAttribute("aria-selected", (state.view === "admin" || state.view === "roleedit") ? "true" : "false");
       adminBtn.addEventListener("click", function () {
+        stopChatPoll();
         state.view = "admin";
         renderBoards();
         renderApp();
       });
       nav.appendChild(adminBtn);
     }
+    nav.scrollLeft = keepLeft;
   }
 
   function renderApp() {
     renderBoards();
     whoami();
-    if (state.view === "admin") { renderAdmin(); return; }
-    if (state.view === "roleedit") { renderRoleEditor(); return; }
-    if (state.view === "settings") { renderSettings(); return; }
+    if (state.view === "admin") { stopChatPoll(); renderAdmin(); return; }
+    if (state.view === "roleedit") { stopChatPoll(); renderRoleEditor(); return; }
+    if (state.view === "settings") { stopChatPoll(); renderSettings(); return; }
+    if (state.view === "chats") { renderChats(); return; }
+    if (state.view === "chat") { renderChat(); return; }
+    if (state.view === "calendar") { stopChatPoll(); renderCalendar(); return; }
+    stopChatPoll();
     renderBoard();
     loadPosts();
   }
@@ -1304,7 +2735,7 @@ window.WESTCONNECT_SUPABASE = {
     var magnify = h("span", null, "⌕");
     magnify.style.color = "#5d6579";
     var searchInput = h("input");
-    searchInput.placeholder = "Search this board";
+    searchInput.placeholder = "Search by text, author or tag";
     searchInput.value = state.query || "";
     searchInput.addEventListener("input", function () {
       state.query = searchInput.value.trim();
@@ -1313,6 +2744,44 @@ window.WESTCONNECT_SUPABASE = {
     search.appendChild(magnify);
     search.appendChild(searchInput);
     app().appendChild(search);
+
+    var filterRow = h("div");
+    filterRow.style.cssText = "display:flex;gap:8px;align-items:center;margin:8px 0 2px;flex-wrap:wrap";
+    var boardChip = h("button", "chip", "This board");
+    boardChip.type = "button";
+    var savedChip = h("button", "chip", "Saved (" + savedIds().length + ")");
+    savedChip.type = "button";
+    var paintFilters = function () {
+      boardChip.setAttribute("data-on", state.savedFilter ? "0" : "1");
+      savedChip.setAttribute("data-on", state.savedFilter ? "1" : "0");
+      savedChip.textContent = "Saved (" + savedIds().length + ")";
+    };
+    boardChip.addEventListener("click", function () {
+      state.savedFilter = false;
+      paintFilters();
+      renderPosts();
+    });
+    savedChip.addEventListener("click", async function () {
+      state.savedFilter = true;
+      paintFilters();
+      await loadSavedPosts();
+      paintFilters();
+      renderPosts();
+    });
+    paintFilters();
+    filterRow.appendChild(boardChip);
+    filterRow.appendChild(savedChip);
+    app().appendChild(filterRow);
+
+    if (unreadCount() > 0) {
+      var markAll = h("button", "btn small", "Mark all read");
+      markAll.style.marginTop = "8px";
+      markAll.addEventListener("click", function () {
+        markAllRead();
+        markAll.style.display = "none";
+      });
+      app().appendChild(markAll);
+    }
 
     var queuedHost = h("div");
     queuedHost.id = "queued";
@@ -1330,7 +2799,8 @@ window.WESTCONNECT_SUPABASE = {
     if (!feed) return;
     feed.innerHTML = "";
 
-    var list = state.posts.slice().sort(function (a, b) {
+    var source = state.savedFilter ? (state.savedPosts || []) : state.posts;
+    var list = source.slice().sort(function (a, b) {
       if (!!b.pinned !== !!a.pinned) return b.pinned ? 1 : -1;
       return b.createdAt - a.createdAt;
     });
@@ -1346,7 +2816,15 @@ window.WESTCONNECT_SUPABASE = {
 
     if (!list.length) {
       var empty = h("div", "empty");
-      empty.innerHTML = "<b>Nothing here yet</b>Be the first in " + state.member.class + " to post.";
+      if (state.savedFilter && !savedIds().length) {
+        empty.innerHTML = "<b>Nothing saved yet</b>Tap \u2606 Save on any post to keep it here.";
+      } else if (state.savedFilter) {
+        empty.innerHTML = "<b>No saved posts match</b>Try another search.";
+      } else if (state.query) {
+        empty.innerHTML = "<b>Nothing matches</b>Try another word.";
+      } else {
+        empty.innerHTML = "<b>Nothing here yet</b>Be the first in " + state.member.class + " to post.";
+      }
       feed.appendChild(empty);
       return;
     }
@@ -1466,6 +2944,15 @@ window.WESTCONNECT_SUPABASE = {
         foot.appendChild(pin);
       }
 
+      var saveBtn = h("button", "chip ghost", isSaved(post.id) ? "\u2605 Saved" : "\u2606 Save");
+      saveBtn.type = "button";
+      saveBtn.addEventListener("click", async function () {
+        toggleSaved(post.id);
+        if (state.savedFilter) { await loadSavedPosts(); renderPosts(); }
+        else renderPosts();
+      });
+      foot.appendChild(saveBtn);
+
       var del = h("button", "chip ghost", "Delete");
       del.type = "button";
       del.addEventListener("click", function () { removePost(post); });
@@ -1546,6 +3033,9 @@ window.WESTCONNECT_SUPABASE = {
     if (state.view === "board") {
       markSeen();
       whoami();
+      renderBoards();
+      checkDueReminders(state.posts);
+      refreshUnread();
     }
   }
 
@@ -1932,6 +3422,13 @@ window.WESTCONNECT_SUPABASE = {
     reqCard.appendChild(reqHolder);
     app().appendChild(reqCard);
 
+    var subjCard = h("div", "card");
+    subjCard.appendChild(h("div", "label", "Subjects"));
+    var subjHolder = h("div");
+    subjHolder.id = "subjectsAdmin";
+    subjCard.appendChild(subjHolder);
+    app().appendChild(subjCard);
+
     var peopleCard = h("div", "card");
     peopleCard.appendChild(h("div", "label", "People"));
     var peopleHolder = h("div");
@@ -2009,6 +3506,7 @@ window.WESTCONNECT_SUPABASE = {
 
     loadRequests();
     loadMembers();
+    loadSubjectsAdmin();
     loadStats();
     loadReports();
     loadModLog();
@@ -2935,6 +4433,41 @@ window.WESTCONNECT_SUPABASE = {
       }));
     wrap.appendChild(card3);
 
+    var card4 = h("div", "card");
+    card4.appendChild(h("div", "label", "Due reminders"));
+    card4.appendChild(switchRow("Notify me when something is due within an hour",
+      "Works while WestConnect is open in a tab",
+      dueReminderOn(),
+      async function () {
+        var next = prefs();
+        if (dueReminderOn()) {
+          next.dueRemind = false;
+          savePrefs(next);
+          renderDrawer();
+          toast("Due reminders off");
+          return;
+        }
+        if (typeof Notification === "undefined") { toast("This browser cannot show notifications"); return; }
+        if (Notification.permission === "denied") { toast("Notifications are blocked for this site"); return; }
+        if (Notification.permission === "granted") {
+          next.dueRemind = true;
+          savePrefs(next);
+          renderDrawer();
+          toast("Due reminders on");
+          return;
+        }
+        var perm = await Notification.requestPermission();
+        if (perm === "granted") {
+          next.dueRemind = true;
+          savePrefs(next);
+          renderDrawer();
+          toast("Due reminders on");
+        } else {
+          toast("Notifications were not allowed");
+        }
+      }));
+    wrap.appendChild(card4);
+
     return wrap;
   }
 
@@ -2977,6 +4510,18 @@ window.WESTCONNECT_SUPABASE = {
       renderDrawer();
     });
     card.appendChild(clearQueue);
+
+    var savedCount = savedIds().length;
+    var clearSaved = h("button", "btn", "Clear " + savedCount + " saved post" + (savedCount === 1 ? "" : "s"));
+    clearSaved.style.cssText = "width:100%;margin-top:8px";
+    clearSaved.disabled = savedCount === 0;
+    clearSaved.addEventListener("click", function () {
+      saveSavedIds([]);
+      state.savedPosts = [];
+      toast("Saved posts cleared");
+      renderDrawer();
+    });
+    card.appendChild(clearSaved);
     wrap.appendChild(card);
 
     var card2 = h("div", "card");
@@ -3005,12 +4550,26 @@ window.WESTCONNECT_SUPABASE = {
     state.timer = setInterval(function () {
       if (document.hidden) return;
       if (state.view === "board") loadPosts();
+      else if (state.view === "chats") loadChatsToView();
+      else if (state.view === "calendar") loadCalendar();
+      if (Date.now() - (state.lastDueCheck || 0) > 55000) {
+        state.lastDueCheck = Date.now();
+        checkDueSoonQuery();
+      }
     }, Math.max(10, secs) * 1000);
   }
 
   function drawerWhatsNew() {
     var wrap = h("div");
     var entries = [
+      ["18 Dec", [
+        "Chats: one private chat per person, subject helpers answer there",
+        "Edit, delete, react, reply and pin messages, with seen ticks",
+        "Calendar tab with due dots and that month's due items",
+        "Search by text, author or tag, plus Saved posts",
+        "Unread dots per board and Mark all read",
+        "Due reminders while the tab is open"
+      ]],
       ["15 Dec, late", [
         "Light and dark themes, and five accent colours",
         "Polls, so the class can just vote",
